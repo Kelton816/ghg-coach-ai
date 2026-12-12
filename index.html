@@ -10,7 +10,7 @@
   <header class="topbar">
     <div class="brand">
       <h1>🌱 GHG Coach AI｜溫室氣體盤查初學者引導小站</h1>
-      <p>受控官方係數庫 × 階梯式防代做提示 × 主張—來源—裁決反幻覺查核</p>
+      <p>受控官方係數庫 × 自動公式試算 × 問號提示導引 × 主張—來源—裁決反幻覺查核</p>
     </div>
     <div class="topbar-actions">
       <span id="aiModePill" class="mode-pill">模式：固定規則引導（已預留 AI 接口）</span>
@@ -22,7 +22,7 @@
   <main class="container">
     <section class="banner">
       <div class="banner-text">
-        <strong>教學與防幻覺原則：</strong>AI 僅依據教師核定之台灣官方係數表提供「階梯引導」，<strong>不直接代做答案</strong>；若資料或係數不足，嚴格標記「查無依據」而不編造數字。
+        <strong>操作極簡化：</strong>只要選擇「範疇＋係數」並輸入「活動數據」，系統即<strong>自動套用公式計算排放量</strong>；每個欄位旁的 <span class="help-tip" tabindex="0">?<span class="tip-pop"><strong>如何使用問號提示框？</strong>把滑鼠移到任一個圓形「？」上就會出現名詞解釋與計算公式，移開滑鼠就會自動關閉！</span></span> 滑鼠移過去即可看定義與公式。
       </div>
       <div class="action-row" style="margin-top:0;">
         <button type="button" class="btn-secondary" id="demoErrorBtn">🎯 Demo：帶入常見錯誤範例</button>
@@ -46,7 +46,7 @@
       <!-- Middle: Learner Workspace -->
       <section class="card">
         <h2 class="card-title">
-          <span id="workspaceTitle">✏️ 任務作答區</span>
+          <span id="workspaceTitle">✏️ 任務作答區（輸入數據即自動計算）</span>
           <span id="currentCaseBadge" class="badge badge-pending">未送出</span>
         </h2>
 
@@ -58,25 +58,70 @@
 
         <form id="answerForm">
           <div class="form-group">
-            <label>步驟 1｜判斷排放範疇（Scope）</label>
+            <label class="field-label">
+              <span>步驟 1｜判斷排放範疇（Scope）</span>
+              <span class="help-tip" tabindex="0">?
+                <span class="tip-pop">
+                  <strong>什麼是排放範疇（Scope 1 / 2 / 3）？</strong>
+                  依 GHG Protocol 與環境部指引，企業溫室氣體依「控制權與來源」分為三類：直接燃燒（範疇一）、外購能源（範疇二）及其他間接活動（範疇三）。
+                </span>
+              </span>
+            </label>
             <div class="radio-grid">
               <label class="radio-card">
-                <input type="radio" name="scope" value="Scope 1" />
-                <span>範疇一（直接排放）</span>
+                <span class="radio-card-left">
+                  <input type="radio" name="scope" value="Scope 1" />
+                  <span>範疇一（直接）</span>
+                </span>
+                <span class="help-tip" tabindex="0">?
+                  <span class="tip-pop">
+                    <strong>範疇一：直接排放</strong>
+                    公司自己擁有或控制的設備直接燃燒產生（如公務車加汽柴油、鍋爐、發電機）。
+                    <span class="tip-formula">公式：燃料公升數 × 係數 ÷ 1000</span>
+                  </span>
+                </span>
               </label>
+
               <label class="radio-card">
-                <input type="radio" name="scope" value="Scope 2" />
-                <span>範疇二（外購電力）</span>
+                <span class="radio-card-left">
+                  <input type="radio" name="scope" value="Scope 2" />
+                  <span>範疇二（用電）</span>
+                </span>
+                <span class="help-tip" tabindex="0">?
+                  <span class="tip-pop">
+                    <strong>範疇二：能源間接排放</strong>
+                    公司向外部購買電力、熱或蒸氣，在發電端產生的排放（如辦公室台電電費單）。
+                    <span class="tip-formula">公式：用電度數 (kWh) × 電力係數 ÷ 1000</span>
+                  </span>
+                </span>
               </label>
+
               <label class="radio-card">
-                <input type="radio" name="scope" value="Scope 3" />
-                <span>範疇三（其他間接）</span>
+                <span class="radio-card-left">
+                  <input type="radio" name="scope" value="Scope 3" />
+                  <span>範疇三（其他）</span>
+                </span>
+                <span class="help-tip" tabindex="0">?
+                  <span class="tip-pop">
+                    <strong>範疇三：其他間接排放</strong>
+                    公司營運鏈上下游的間接排放（如員工搭高鐵出差、外包設計、供應鏈運輸）。
+                    <span class="tip-formula">公式：活動量(如 pkm) × 係數 ÷ 1000</span>
+                  </span>
+                </span>
               </label>
             </div>
           </div>
 
           <div class="form-group">
-            <label for="factorSelect">步驟 2｜從「受控官方係數表」選擇適用係數</label>
+            <label class="field-label" for="factorSelect">
+              <span>步驟 2｜從「受控官方係數表」選擇適用係數</span>
+              <span class="help-tip" tabindex="0">?
+                <span class="tip-pop">
+                  <strong>什麼是排放係數（Emission Factor）？</strong>
+                  代表「每使用 1 單位活動（如 1 度電、1 公升油）」會產生多少公斤 CO₂e。選錯年份（113 vs 114）或用錯對象（住宅 vs 企業）都會造成結果失真。
+                </span>
+              </span>
+            </label>
             <select id="factorSelect"></select>
             <div id="factorPreview" class="factor-preview">請先選擇一項官方係數，系統會顯示其來源與適用口徑。</div>
           </div>
@@ -84,16 +129,57 @@
           <label class="checkbox-row">
             <input type="checkbox" id="insufficientCheck" />
             <span>我判斷本題缺少活動數據或無對應官方係數，標記為「待補件／禁止盲算」</span>
+            <span class="help-tip" tabindex="0">?
+              <span class="tip-pop">
+                <strong>為什麼要勾「待補件／禁止盲算」？</strong>
+                依環境部《溫室氣體查驗指引》，若只有金額收據、沒有物理活動量且查無官方係數，絕對不可以自己猜或亂套其他係數（避免 AI 幻覺）。
+              </span>
+            </span>
           </label>
 
           <div class="form-group" id="calcInputGroup">
-            <label for="emissionInput">步驟 3｜輸入計算結果（單位：<strong>公噸 CO₂e</strong>）</label>
-            <input type="number" step="any" id="emissionInput" placeholder="例如：0.27156（注意：係數多為 kg，記得 ÷ 1000 換算成公噸）" />
+            <label class="field-label" for="activityInput">
+              <span>步驟 3｜輸入活動數據（系統自動套用公式計算）</span>
+              <span class="help-tip" tabindex="0">?
+                <span class="tip-pop">
+                  <strong>什麼是「活動數據（Activity Data）」？</strong>
+                  就是題目給你的實際用量數字（例如：幾公升汽油、幾度電、幾延人公里）。你只需輸入這個數字，系統會自動套用公式幫你算出公斤與公噸！
+                  <span class="tip-formula">排放量(公噸 CO₂e) = 活動數據 × 係數 ÷ 1000</span>
+                </span>
+              </span>
+            </label>
+            <div class="activity-input-wrap">
+              <input type="number" step="any" id="activityInput" placeholder="只需輸入活動數據（例如：120、2500 或 1380）" />
+              <span id="activityUnitTag" class="unit-tag">單位</span>
+            </div>
+
+            <div class="auto-calc-box" id="autoCalcBox">
+              <div class="auto-calc-head">
+                <span>🧮 即時自動計算結果（免手算）</span>
+                <span class="help-tip" tabindex="0">?
+                  <span class="tip-pop">
+                    <strong>為什麼公式最後要「÷ 1000」？</strong>
+                    因為台灣官方係數的單位是「公斤（kg CO₂e）」，而企業盤查報告統一使用「公噸（t CO₂e）」揭露。
+                    <span class="tip-formula">1 公噸 = 1,000 公斤 → 公斤數 ÷ 1000 = 公噸</span>
+                  </span>
+                </span>
+              </div>
+              <div class="auto-calc-formula" id="autoCalcFormula">公式：活動數據 × 排放係數 ÷ 1000</div>
+              <div class="auto-calc-result" id="autoCalcResult">請先選擇係數並輸入活動數據</div>
+            </div>
           </div>
 
           <div class="form-group">
-            <label for="rationaleInput">步驟 4｜簡述判斷理由或算式（選填，有助於查核診斷）</label>
-            <input type="text" id="rationaleInput" placeholder="例如：120 公升 × 2.263 ÷ 1000" />
+            <label class="field-label" for="rationaleInput">
+              <span>步驟 4｜簡述判斷理由（選填）</span>
+              <span class="help-tip" tabindex="0">?
+                <span class="tip-pop">
+                  <strong>為什麼要寫判斷理由？</strong>
+                  盤查查驗時不只看數字，還要說明「為什麼選這個範疇、為什麼用這份係數」，方便同儕或老師覆核。
+                </span>
+              </span>
+            </label>
+            <input type="text" id="rationaleInput" placeholder="例如：企業營業用電屬於範疇二，採用 114 年產業係數" />
           </div>
 
           <div class="action-row">
@@ -107,29 +193,63 @@
       <!-- Right: AI Coach & Claim-Source-Verdict -->
       <section class="card">
         <h2 class="card-title">
-          <span>🤖 AI 助教與品質查核卡</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span>🤖 AI 助教與品質查核卡</span>
+            <span class="help-tip" tabindex="0">?
+              <span class="tip-pop">
+                <strong>AI 助教的運作規則</strong>
+                依據教師核定的官方係數表運作，只給引導、不直接劇透答案，並逐項檢查你的判斷是否有明確依據。
+              </span>
+            </span>
+          </span>
           <button type="button" class="btn-secondary" id="speakBtn" style="padding:4px 10px; font-size:0.78rem;">🔊 語音朗讀</button>
         </h2>
 
         <div class="hint-box">
           <div class="hint-header">
-            <strong style="font-size:0.88rem;">🪜 階梯式引導（防代做：不直接給最終答案）</strong>
+            <strong style="font-size:0.88rem; display:inline-flex; align-items:center; gap:5px;">
+              <span>🪜 階梯式引導（防代做）</span>
+              <span class="help-tip" tabindex="0">?
+                <span class="tip-pop">
+                  <strong>什麼是階梯式防代做提示？</strong>
+                  分 3 階漸進提示（方向 → 係數口徑 → 數據檢核），引導你自己找出錯誤，而不是直接吐出最終標準答案。
+                </span>
+              </span>
+            </strong>
             <span id="hintLevelTag" class="badge badge-pending">尚未展開</span>
           </div>
           <div id="hintContainer" class="empty-state" style="padding:10px;">
-            卡關時點擊左側「💡 請求 AI 階梯提示」，將依序提供：方向提示 → 單位與來源提示 → 公式檢核提示。
+            卡關時點擊左側「💡 請求 AI 階梯提示」，將依序提供：方向提示 → 係數與口徑提示 → 數據檢核提示。
           </div>
         </div>
 
         <div>
-          <strong style="font-size:0.88rem; display:block; margin-bottom:8px;">🧾 主張—來源—裁決（Claim–Source–Verdict）診斷</strong>
+          <strong style="font-size:0.88rem; display:inline-flex; align-items:center; gap:5px; margin-bottom:8px;">
+            <span>🧾 主張—來源—裁決（Claim–Source–Verdict）</span>
+            <span class="help-tip" tabindex="0">?
+              <span class="tip-pop">
+                <strong>三種裁決狀態代表什麼？</strong>
+                • Adopt：判斷與官方來源完全相符。<br>
+                • Revise：範疇、係數口徑或數據有誤需修正。<br>
+                • Reject：缺乏物理量或係數，禁止盲算。
+              </span>
+            </span>
+          </strong>
           <div id="verdictContainer" class="empty-state">
-            送出作答後，系統將依固定規準檢查「範疇、係數口徑、單位換算與反幻覺原則」，並標記 Adopt / Revise / Reject。
+            送出作答後，系統將依固定規準檢查「範疇、係數口徑、活動數據與反幻覺原則」，並標記 Adopt / Revise / Reject。
           </div>
         </div>
 
         <div class="qa-box">
-          <strong style="font-size:0.86rem; display:block; margin-bottom:6px;">💬 問助教（固定簡單回覆模式 / 預留 LLM 接口）</strong>
+          <strong style="font-size:0.86rem; display:inline-flex; align-items:center; gap:5px; margin-bottom:6px;">
+            <span>💬 問助教（固定簡單回覆 / 預留 LLM 接口）</span>
+            <span class="help-tip" tabindex="0">?
+              <span class="tip-pop">
+                <strong>為什麼預設用固定簡單回覆？</strong>
+                為確保公開網站免登入、免付費且不外洩 API Key，預設採受控規則回覆；點右上「🔌 AI 接口設定」即可接入 Gemini 或 OpenAI API。
+              </span>
+            </span>
+          </strong>
           <div class="quick-chips">
             <button type="button" class="quick-chip" data-q="範疇一跟範疇三差在哪？">範疇一與三差別？</button>
             <button type="button" class="quick-chip" data-q="為什麼算出來要除以1000？">為何要 ÷ 1000？</button>
@@ -137,7 +257,7 @@
             <button type="button" class="quick-chip" data-q="直接告訴我答案">直接告訴我答案</button>
           </div>
           <div id="qaLog" class="qa-log">
-            <div class="msg bot">你好！我是盤查引導助教。目前使用「固定規則回覆」並預留外部 AI API 接口；你可以點上方問題，或直接輸入疑問（我會提示方向，但不會直接代寫最終答案喔）。</div>
+            <div class="msg bot">你好！我是盤查引導助教。現在只要輸入活動數據就會自動幫你算排放量；卡關時把滑鼠移到「？」上就有解釋與公式喔！</div>
           </div>
           <div class="qa-input-row">
             <input type="text" id="qaInput" placeholder="輸入你的疑問（例：為何電力不能選舊年份係數？）" />
@@ -150,19 +270,49 @@
     <!-- Bottom Dashboard -->
     <section class="dashboard-section">
       <div class="card">
-        <h2 class="card-title"><span>📊 模擬企業盤查排放總覽（已通過題目累計）</span></h2>
+        <h2 class="card-title">
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span>📊 模擬企業盤查排放總覽（已通過題目累計）</span>
+            <span class="help-tip" tabindex="0">?
+              <span class="tip-pop">
+                <strong>儀表板計算規則</strong>
+                僅加總「Adopt 通過」題目的自動計算結果，呈現範疇一／二／三各自的公噸數與占比。
+                <span class="tip-formula">總排放量 = 範疇一 + 範疇二 + 範疇三 (公噸 CO₂e)</span>
+              </span>
+            </span>
+          </span>
+        </h2>
         <div class="stats-row">
           <div class="stat-box">
-            <div class="stat-val" id="totalCo2Val">0.000</div>
-            <div class="stat-label">累計核定排放量（公噸 CO₂e）</div>
+            <div class="stat-val" id="totalCo2Val">0.0000</div>
+            <div class="stat-label">
+              <span>累計核定排放量（公噸 CO₂e）</span>
+              <span class="help-tip" tabindex="0">?
+                <span class="tip-pop">
+                  <strong>什麼是 CO₂e（二氧化碳當量）？</strong>
+                  把 CO₂、CH₄、N₂O 等不同溫室氣體依暖化潛勢（GWP）統一換算成相當於多少二氧化碳，方便加總比較。
+                </span>
+              </span>
+            </div>
           </div>
           <div class="stat-box">
             <div class="stat-val" id="treeEqVal">0</div>
-            <div class="stat-label">約當幾棵樹一年吸碳量*</div>
+            <div class="stat-label">
+              <span>約當幾棵樹一年吸碳量</span>
+              <span class="help-tip" tabindex="0">?
+                <span class="tip-pop">
+                  <strong>樹吸碳量怎麼換算？</strong>
+                  採教學常見比喻：單棵成樹年均吸碳約 12 公斤（0.012 公噸 CO₂）。
+                  <span class="tip-formula">棵數 ≈ 總公噸 CO₂e ÷ 0.012</span>
+                </span>
+              </span>
+            </div>
           </div>
           <div class="stat-box">
             <div class="stat-val" id="accuracyVal">0 / 4</div>
-            <div class="stat-label">完整通過（Adopt）題數</div>
+            <div class="stat-label">
+              <span>完整通過（Adopt）題數</span>
+            </div>
           </div>
         </div>
         <div id="scopeBars"></div>
@@ -172,16 +322,26 @@
       </div>
 
       <div class="card">
-        <h2 class="card-title"><span>🔍 初學者常見錯誤診斷紀錄</span></h2>
+        <h2 class="card-title">
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span>🔍 初學者常見錯誤診斷紀錄</span>
+            <span class="help-tip" tabindex="0">?
+              <span class="tip-pop">
+                <strong>這個統計區有什麼作用？</strong>
+                記錄本次練習中發生的錯誤類型（如範疇混淆、年份口徑誤用、數據輸入漏乘或盲算），對應碩士論文的學習痛點診斷。
+              </span>
+            </span>
+          </span>
+        </h2>
         <div id="errorStatsContainer" class="empty-state">
-          送出作答後，這裡會統計你在本次練習中的錯誤類型（如：範疇混淆、係數口徑誤用、單位忘記 ÷1000、無依據硬算），供教學檢核使用。
+          送出作答後，這裡會統計你在本次練習中的錯誤類型（如：範疇混淆、係數口徑誤用、活動數據誤判、無依據硬算），供教學檢核使用。
         </div>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    GHG Coach AI｜溫室氣體盤查初學者引導原型（僅用受控公開係數作教學輔助，已預留 LLM API 接口）
+    GHG Coach AI｜溫室氣體盤查初學者引導原型（受控公開係數 × 自動公式試算 × 預留 LLM API 接口）
   </footer>
 
   <!-- Controlled Factors Modal -->
@@ -220,7 +380,7 @@
       </p>
 
       <div class="form-group">
-        <label for="aiProviderSelect">AI 引擎模式</label>
+        <label class="field-label" for="aiProviderSelect">AI 引擎模式</label>
         <select id="aiProviderSelect">
           <option value="mock_fixed">預設：固定規則引導（免 API Key，簡單穩定回覆）</option>
           <option value="gemini">預留接口 A：Google Gemini API（generateContent）</option>
@@ -230,21 +390,21 @@
 
       <div id="externalApiFields" style="display:none;">
         <div class="form-group">
-          <label for="apiEndpointInput">API Endpoint（可改為代理網址）</label>
+          <label class="field-label" for="apiEndpointInput">API Endpoint（可改為代理網址）</label>
           <input type="text" id="apiEndpointInput" />
         </div>
         <div class="form-group">
-          <label for="apiModelInput">模型名稱（Model ID）</label>
+          <label class="field-label" for="apiModelInput">模型名稱（Model ID）</label>
           <input type="text" id="apiModelInput" />
         </div>
         <div class="form-group">
-          <label for="apiKeyInput">API Key（僅暫存於瀏覽器記憶體，不會上傳或寫入程式）</label>
+          <label class="field-label" for="apiKeyInput">API Key（僅暫存於瀏覽器記憶體，不會上傳或寫入程式）</label>
           <input type="password" id="apiKeyInput" placeholder="貼上 API Key（若保持空白將自動退回固定回覆模式）" />
         </div>
       </div>
 
       <div class="form-group">
-        <label>受控 System Prompt 預覽（送給外部模型時強制附加的教師約束）</label>
+        <label class="field-label">受控 System Prompt 預覽（送給外部模型時強制附加的教師約束）</label>
         <textarea id="systemPromptPreview" rows="5" readonly></textarea>
       </div>
 

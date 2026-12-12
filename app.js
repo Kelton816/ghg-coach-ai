@@ -3,9 +3,8 @@
 
   const state = {
     currentCaseId: cases[0].id,
-    submissions: {}, // caseId -> { scope, factorId, insufficient, emission, rationale, verdicts, overallStatus, errors }
-    hintLevels: {},  // caseId -> 0..3
-    errorCounts: {}  // errorLabel -> count
+    submissions: {}, // caseId -> { scope, factorId, insufficient, activityVal, emission, rationale, verdicts, overallStatus, errors }
+    hintLevels: {}   // caseId -> 0..3
   };
 
   // DOM refs
@@ -20,7 +19,10 @@
   const factorPreviewEl = document.getElementById("factorPreview");
   const insufficientCheckEl = document.getElementById("insufficientCheck");
   const calcInputGroupEl = document.getElementById("calcInputGroup");
-  const emissionInputEl = document.getElementById("emissionInput");
+  const activityInputEl = document.getElementById("activityInput");
+  const activityUnitTagEl = document.getElementById("activityUnitTag");
+  const autoCalcFormulaEl = document.getElementById("autoCalcFormula");
+  const autoCalcResultEl = document.getElementById("autoCalcResult");
   const rationaleInputEl = document.getElementById("rationaleInput");
   const answerFormEl = document.getElementById("answerForm");
 
@@ -94,13 +96,50 @@
       .join("");
   }
 
+  function computeAutoEmission() {
+    const f = getFactorById(factorSelectEl.value);
+    const raw = activityInputEl.value.trim();
+    const val = raw === "" ? null : Number(raw);
+
+    if (insufficientCheckEl.checked) {
+      autoCalcFormulaEl.textContent = "已標記「待補件／禁止盲算」，不進行數值估算";
+      autoCalcResultEl.textContent = "結果：待補件（0 估算，避免產生幻覺數據）";
+      return null;
+    }
+
+    if (!f) {
+      autoCalcFormulaEl.textContent = "公式：活動數據 × 排放係數 ÷ 1000";
+      autoCalcResultEl.textContent = "請先於步驟 2 選擇一項官方係數";
+      return null;
+    }
+
+    if (f.value === null) {
+      autoCalcFormulaEl.textContent = "所選項目「查無對應官方係數」，無公式可套用";
+      autoCalcResultEl.textContent = "無法計算（若缺物理量或係數，請勾選上方待補件）";
+      return null;
+    }
+
+    if (val === null || isNaN(val)) {
+      autoCalcFormulaEl.textContent = `公式：活動數據 × ${f.value} (${f.unit}) ÷ 1000`;
+      autoCalcResultEl.textContent = "請輸入活動數據，系統將立即顯示計算結果";
+      return null;
+    }
+
+    const kg = val * f.value;
+    const tonnes = kg / 1000;
+    autoCalcFormulaEl.textContent = `算式：${val} × ${f.value} ÷ 1000 = ${tonnes.toFixed(5)} 公噸 CO₂e`;
+    autoCalcResultEl.textContent = `${kg.toFixed(2)} kg CO₂e ＝ ${tonnes.toFixed(5)} 公噸 CO₂e`;
+    return tonnes;
+  }
+
   function updateFactorPreview() {
     const f = getFactorById(factorSelectEl.value);
     if (!f) {
       factorPreviewEl.textContent = "請先選擇一項官方係數，系統會顯示其來源與適用口徑。";
-      return;
+    } else {
+      factorPreviewEl.innerHTML = `<strong>來源：</strong>${f.source} ｜ <strong>適用：</strong>${f.note}`;
     }
-    factorPreviewEl.innerHTML = `<strong>來源：</strong>${f.source} ｜ <strong>適用：</strong>${f.note}`;
+    computeAutoEmission();
   }
 
   function renderCaseList() {
@@ -138,7 +177,7 @@
     if (level === 0) {
       hintContainerEl.className = "empty-state";
       hintContainerEl.textContent =
-        "卡關時點擊左側「💡 請求 AI 階梯提示」，將依序提供：方向提示 → 單位與來源提示 → 公式檢核提示。";
+        "卡關時點擊左側「💡 請求 AI 階梯提示」，將依序提供：方向提示 → 係數與口徑提示 → 數據檢核提示。";
       return;
     }
 
@@ -156,7 +195,7 @@
       currentCaseBadgeEl.textContent = "未送出";
       verdictContainerEl.className = "empty-state";
       verdictContainerEl.textContent =
-        "送出作答後，系統將依固定規準檢查「範疇、係數口徑、單位換算與反幻覺原則」，並標記 Adopt / Revise / Reject。";
+        "送出作答後，系統將依固定規準檢查「範疇、係數口徑、活動數據與反幻覺原則」，並標記 Adopt / Revise / Reject。";
       return;
     }
 
@@ -188,15 +227,15 @@
     caseHeadingEl.textContent = c.title;
     casePromptEl.textContent = c.prompt;
     caseMetaEl.innerHTML = c.chips.map((ch) => `<span class="meta-chip">${ch}</span>`).join("");
+    activityUnitTagEl.textContent = c.activityUnit;
 
-    // Restore saved form values or clear
     const saved = state.submissions[caseId];
     document.querySelectorAll('input[name="scope"]').forEach((r) => {
       r.checked = saved ? r.value === saved.scope : false;
     });
     factorSelectEl.value = saved ? saved.factorId : "";
     insufficientCheckEl.checked = saved ? Boolean(saved.insufficient) : false;
-    emissionInputEl.value = saved && saved.emission !== "" && saved.emission !== null ? saved.emission : "";
+    activityInputEl.value = saved && saved.activityVal !== "" && saved.activityVal !== null ? saved.activityVal : "";
     rationaleInputEl.value = saved ? saved.rationale : "";
     toggleInsufficientUI();
     updateFactorPreview();
@@ -209,11 +248,12 @@
 
   function toggleInsufficientUI() {
     const checked = insufficientCheckEl.checked;
-    emissionInputEl.disabled = checked;
-    calcInputGroupEl.style.opacity = checked ? "0.55" : "1";
+    activityInputEl.disabled = checked;
+    calcInputGroupEl.style.opacity = checked ? "0.6" : "1";
     if (checked) {
-      emissionInputEl.value = "";
+      activityInputEl.value = "";
     }
+    computeAutoEmission();
   }
 
   function evaluateCase(c, input) {
@@ -241,7 +281,7 @@
       verdicts.push({
         dimension: "1. 排放範疇歸類",
         status: "Revise",
-        message: `你選了 ${input.scope}，但本題排放源與組織控制權歸屬應重新確認（提示：區分自有燃燒、外購電力與外部活動）。`,
+        message: `你選了 ${input.scope}，但本題排放源與組織控制權歸屬應重新確認（可把滑鼠移到各範疇「？」查看定義）。`,
         source: "GHG Protocol / 環境部盤查作業指引"
       });
       errors.push("範疇混淆");
@@ -259,7 +299,7 @@
     } else if (chosenFactor.id === c.expectedFactorId) {
       verdicts.push({
         dimension: "2. 排放係數與口徑核對",
-        status: c.requireInsufficient ? "Adopt" : "Adopt",
+        status: "Adopt",
         message: c.requireInsufficient
           ? "正確辨識受控係數表中「查無對應服務係數」，避免自行編造數值。"
           : `係數與口徑選擇正確：${chosenFactor.name}（${chosenFactor.value} ${chosenFactor.unit}）。`,
@@ -281,20 +321,20 @@
       });
     }
 
-    // 3. Calculation & Anti-Hallucination Check
+    // 3. Activity data & Auto-calculation / Anti-Hallucination Check
     if (c.requireInsufficient) {
       if (input.insufficient && input.factorId === "none_available") {
         verdicts.push({
-          dimension: "3. 品質查核與反幻覺原則",
+          dimension: "3. 活動數據與反幻覺品質查核",
           status: "Adopt",
           message: "正確執行拒算機制！缺少物理活動量與官方係數時，不猜測、不編造，標記待補件。",
           source: "環境部溫室氣體查驗指引／研究反幻覺原則"
         });
       } else {
         verdicts.push({
-          dimension: "3. 品質查核與反幻覺原則",
+          dimension: "3. 活動數據與反幻覺品質查核",
           status: "Reject",
-          message: "【查無依據，禁止盲算】本題僅有金額 15,000 元且無對應係數，不得硬套其他係數估算；請選擇「查無對應官方係數」並勾選「待補件／禁止盲算」。",
+          message: "【查無依據，禁止盲算】本題僅有金額 15,000 元且無對應係數，不得填入數值硬套其他係數估算；請選擇「查無對應官方係數」並勾選「待補件／禁止盲算」。",
           source: "環境部溫室氣體查驗指引／研究反幻覺原則"
         });
         errors.push("缺係數卻硬算(幻覺風險)");
@@ -302,48 +342,52 @@
     } else {
       if (input.insufficient) {
         verdicts.push({
-          dimension: "3. 單位換算與數值計算",
+          dimension: "3. 活動數據與自動計算核對",
           status: "Revise",
-          message: "本題已有完整活動數據且受控係數表有明確官方係數，可以計算，請勿勾選「待補件」。",
+          message: "本題已有完整物理活動數據且受控係數表有明確官方係數，可以自動計算，請取消勾選「待補件」。",
           source: "受控官方係數表"
         });
         errors.push("誤判為缺資料");
-      } else if (input.emission === "" || isNaN(Number(input.emission))) {
+      } else if (input.activityVal === "" || isNaN(Number(input.activityVal))) {
         verdicts.push({
-          dimension: "3. 單位換算與數值計算",
+          dimension: "3. 活動數據與自動計算核對",
           status: "Revise",
-          message: "請輸入計算後的公噸 CO₂e 數值。",
-          source: "計算檢核規準"
+          message: `請在步驟 3 輸入本題的活動數據（單位：${c.activityUnit}），系統會自動計算結果。`,
+          source: "活動數據輸入檢核"
         });
-        errors.push("未填計算數值");
+        errors.push("未填活動數據");
       } else {
-        const val = Number(input.emission);
-        const diff = Math.abs(val - c.expectedTonnes);
-        const kgDiff = Math.abs(val - c.expectedTonnes * 1000);
+        const actVal = Number(input.activityVal);
+        const diff = Math.abs(actVal - c.activityAmount);
 
-        if (diff <= c.tolerance) {
-          verdicts.push({
-            dimension: "3. 單位換算與數值計算",
-            status: "Adopt",
-            message: `數值與單位（公噸 CO₂e）核對通過！你的結果 ${val} t CO₂e 符合固定量規容許範圍。`,
-            source: "計算檢核規準（活動數據 × 係數 ÷ 1000）"
-          });
-        } else if (kgDiff <= c.tolerance * 1000 || (chosenFactor && chosenFactor.value && Math.abs(val - c.activityAmount * chosenFactor.value) < 5)) {
-          verdicts.push({
-            dimension: "3. 單位換算與數值計算",
-            status: "Revise",
-            message: `偵測到「單位未換算」錯誤！你輸入的 ${val} 看起來是公斤（kg CO₂e），題目要求「公噸 CO₂e」，請記得除以 1000。`,
-            source: "單位換算規則（1 公噸 = 1,000 公斤）"
-          });
-          errors.push("單位未換算(kg→t)");
+        if (diff <= c.activityTolerance) {
+          if (chosenFactor && chosenFactor.id === c.expectedFactorId && typeof input.emission === "number") {
+            verdicts.push({
+              dimension: "3. 活動數據與自動計算核對",
+              status: "Adopt",
+              message: `活動數據（${actVal} ${c.activityUnit}）正確！系統已自動套用公式算出 ${input.emission.toFixed(5)} 公噸 CO₂e。`,
+              source: "自動公式：活動數據 × 官方係數 ÷ 1000"
+            });
+          } else {
+            verdicts.push({
+              dimension: "3. 活動數據與自動計算核對",
+              status: "Revise",
+              message: `活動數據（${actVal} ${c.activityUnit}）輸入正確，但因步驟 2 的係數口徑不符，系統自動算出的公噸數會跟著偏差，請修正係數！`,
+              source: "自動公式：活動數據 × 官方係數 ÷ 1000"
+            });
+          }
         } else {
+          let msg = `你輸入的活動數據（${actVal} ${c.activityUnit}）與題目給定的物理用量不符，請重新核對題目數字。`;
+          if (c.id === "case3" && (Math.abs(actVal - 345) < 1 || Math.abs(actVal - 690) < 1)) {
+            msg = `你輸入了 ${actVal}，但題目是「2 位同事 × 來回 2 趟 × 單程 345 公里」的總延人公里數喔！`;
+          }
           verdicts.push({
-            dimension: "3. 單位換算與數值計算",
+            dimension: "3. 活動數據與自動計算核對",
             status: "Revise",
-            message: `計算結果（${val} t CO₂e）與受控係數算出的預期範圍不符，請檢查活動數據、係數與「÷ 1000」步驟（不直接劇透最終數字，可點階梯提示）。`,
-            source: "計算檢核規準"
+            message: msg,
+            source: "活動數據輸入檢核"
           });
-          errors.push("計算數值偏差");
+          errors.push("活動數據輸入偏差");
         }
       }
     }
@@ -380,7 +424,6 @@
     treeEqValEl.textContent = Math.round(totalTonnes / 0.012);
     accuracyValEl.textContent = `${adoptCount} / ${cases.length}`;
 
-    // Render pure CSS/SVG scope bars
     const maxVal = Math.max(totalTonnes, 0.001);
     const scopeMeta = [
       { key: "Scope 1", label: "範疇一（直接排放：公務車）", color: "#198754" },
@@ -407,13 +450,12 @@
       })
       .join("");
 
-    // Render error diagnostics
     const entries = Object.entries(errMap);
     if (entries.length === 0) {
       errorStatsContainerEl.className = "empty-state";
       errorStatsContainerEl.textContent =
         Object.keys(state.submissions).length === 0
-          ? "送出作答後，這裡會統計你在本次練習中的錯誤類型（如：範疇混淆、係數口徑誤用、單位忘記 ÷1000、無依據硬算），供教學檢核使用。"
+          ? "送出作答後，這裡會統計你在本次練習中的錯誤類型（如：範疇混淆、係數口徑誤用、活動數據誤判、無依據硬算），供教學檢核使用。"
           : "🎉 目前已送出題目中未偵測到錯誤，全部符合受控係數與品質規範！";
     } else {
       errorStatsContainerEl.className = "";
@@ -425,7 +467,7 @@
                 <span>錯誤類型：${label}</span>
                 <span class="badge badge-revise">${count} 次</span>
               </div>
-              <div class="verdict-body">對應教學建議：針對此項目可觸發 AI 階梯提示 Level 2~3 加強「口徑核對」與「單位檢核」。</div>
+              <div class="verdict-body">對應教學建議：針對此項目可觸發 AI 階梯提示 Level 2~3 加強「口徑核對」與「活動數據檢核」。</div>
             </div>
           `
         )
@@ -440,15 +482,17 @@
     const scope = scopeEl ? scopeEl.value : "";
     const factorId = factorSelectEl.value;
     const insufficient = insufficientCheckEl.checked;
-    const rawEmission = emissionInputEl.value.trim();
-    const emission = rawEmission === "" ? "" : Number(rawEmission);
+    const rawActivity = activityInputEl.value.trim();
+    const activityVal = rawActivity === "" ? "" : Number(rawActivity);
+    const emission = computeAutoEmission();
     const rationale = rationaleInputEl.value.trim();
 
-    const evalResult = evaluateCase(c, { scope, factorId, insufficient, emission, rationale });
+    const evalResult = evaluateCase(c, { scope, factorId, insufficient, activityVal, emission, rationale });
     state.submissions[c.id] = {
       scope,
       factorId,
       insufficient,
+      activityVal,
       emission,
       rationale,
       ...evalResult
@@ -459,8 +503,32 @@
     rebuildErrorCountsAndDashboard();
   }
 
+  // Clamp tooltip popovers inside viewport so they never clip off edges
+  function adjustTooltipPosition(tipEl) {
+    const pop = tipEl.querySelector(".tip-pop");
+    if (!pop) return;
+    pop.style.left = "50%";
+    pop.style.transform = "translateX(-50%) translateY(0)";
+    const rect = pop.getBoundingClientRect();
+    let shiftX = 0;
+    if (rect.left < 10) {
+      shiftX = 10 - rect.left;
+    } else if (rect.right > window.innerWidth - 10) {
+      shiftX = window.innerWidth - 10 - rect.right;
+    }
+    if (shiftX !== 0) {
+      pop.style.left = `calc(50% + ${shiftX}px)`;
+    }
+  }
+
+  document.querySelectorAll(".help-tip").forEach((tip) => {
+    tip.addEventListener("mouseenter", () => adjustTooltipPosition(tip));
+    tip.addEventListener("focus", () => adjustTooltipPosition(tip));
+  });
+
   // Event listeners
   factorSelectEl.addEventListener("change", updateFactorPreview);
+  activityInputEl.addEventListener("input", computeAutoEmission);
   insufficientCheckEl.addEventListener("change", toggleInsufficientUI);
   answerFormEl.addEventListener("submit", submitCurrentCase);
 
@@ -482,11 +550,11 @@
   document.getElementById("demoErrorBtn").addEventListener("click", () => {
     selectCase("case2");
     document.querySelector('input[name="scope"][value="Scope 2"]').checked = true;
-    factorSelectEl.value = "elec_113"; // 故意用舊年度係數
+    factorSelectEl.value = "elec_113"; // 故意用舊年度係數 0.474
     insufficientCheckEl.checked = false;
     toggleInsufficientUI();
-    emissionInputEl.value = "1185"; // 故意忘記 ÷ 1000
-    rationaleInputEl.value = "2500 × 0.474 = 1185（示範常見錯誤：未核對 114 年度且漏除以 1000）";
+    activityInputEl.value = "2500";
+    rationaleInputEl.value = "示範常見錯誤：輸入 2500 度，但誤選 113 年舊係數 0.474，導致自動計算多出排放量";
     updateFactorPreview();
     state.hintLevels["case2"] = 2;
     renderHints();
@@ -495,15 +563,17 @@
 
   document.getElementById("demoAllDoneBtn").addEventListener("click", () => {
     const presets = {
-      case1: { scope: "Scope 1", factorId: "gasoline_604", insufficient: false, emission: 0.27156, rationale: "120 × 2.263 ÷ 1000" },
-      case2: { scope: "Scope 2", factorId: "elec_114_ind", insufficient: false, emission: 1.165, rationale: "2500 × 0.466 ÷ 1000" },
-      case3: { scope: "Scope 3", factorId: "thsr_pkm", insufficient: false, emission: 0.04002, rationale: "1380 × 0.029 ÷ 1000" },
-      case4: { scope: "Scope 3", factorId: "none_available", insufficient: true, emission: "", rationale: "僅有金額且無對應係數，標記待補件" }
+      case1: { scope: "Scope 1", factorId: "gasoline_604", insufficient: false, activityVal: 120, rationale: "公司自有公務車用油，採 6.0.4 車用汽油係數自動換算" },
+      case2: { scope: "Scope 2", factorId: "elec_114_ind", insufficient: false, activityVal: 2500, rationale: "114 年度企業辦公室用電，採能源署產業係數 0.466" },
+      case3: { scope: "Scope 3", factorId: "thsr_pkm", insufficient: false, activityVal: 1380, rationale: "2 人高鐵來回共 4 趟 1,380 延人公里" },
+      case4: { scope: "Scope 3", factorId: "none_available", insufficient: true, activityVal: "", rationale: "僅有金額且無對應係數，標記待補件" }
     };
     cases.forEach((c) => {
       const p = presets[c.id];
-      const evalResult = evaluateCase(c, p);
-      state.submissions[c.id] = { ...p, ...evalResult };
+      const f = getFactorById(p.factorId);
+      const emission = !p.insufficient && f && f.value !== null ? (p.activityVal * f.value) / 1000 : null;
+      const evalResult = evaluateCase(c, { ...p, emission });
+      state.submissions[c.id] = { ...p, emission, ...evalResult };
     });
     selectCase("case4");
     rebuildErrorCountsAndDashboard();
@@ -561,7 +631,7 @@
     if (sub) {
       textToSpeak += `查核總結為 ${statusLabel(sub.overallStatus)}。${sub.verdicts.map((v) => v.message).join(" ")}`;
     } else if (level === 0) {
-      textToSpeak += "請先嘗試選擇排放範疇與受控係數，若需要引導可點擊請求階梯提示。";
+      textToSpeak += "請選擇排放範疇與受控係數，並輸入活動數據讓系統自動計算；需要定義或公式可把滑鼠移到問號圖示上查看。";
     }
     const utter = new SpeechSynthesisUtterance(textToSpeak);
     utter.lang = "zh-TW";

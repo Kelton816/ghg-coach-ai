@@ -300,8 +300,11 @@ button:active {
   margin-bottom: 14px;
 }
 
-.form-group label {
-  display: block;
+.form-group label.field-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
   font-weight: 700;
   font-size: 0.88rem;
   margin-bottom: 6px;
@@ -329,6 +332,59 @@ textarea:focus {
   border-color: var(--primary);
 }
 
+.activity-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.activity-input-wrap input {
+  flex: 1;
+}
+
+.unit-tag {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid #b9dec8;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.auto-calc-box {
+  margin-top: 10px;
+  background: #f0f9f4;
+  border: 1px solid #bfe0cd;
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+
+.auto-calc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: #0f3d28;
+  margin-bottom: 4px;
+}
+
+.auto-calc-formula {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Microsoft JhengHei", monospace;
+}
+
+.auto-calc-result {
+  margin-top: 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--primary);
+}
+
 .radio-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -344,14 +400,21 @@ textarea:focus {
 .radio-card {
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 6px;
   padding: 9px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-alt);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   font-weight: 600;
+}
+
+.radio-card-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .radio-card input {
@@ -368,13 +431,14 @@ textarea:focus {
   border: 1px solid #f2dca8;
   border-radius: 8px;
   margin-bottom: 12px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .checkbox-row input {
   width: auto;
+  flex-shrink: 0;
 }
 
 .action-row {
@@ -571,6 +635,10 @@ textarea:focus {
 .stat-label {
   font-size: 0.76rem;
   color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
 }
 
 .bar-row {
@@ -595,6 +663,93 @@ textarea:focus {
   height: 100%;
   border-radius: 999px;
   transition: width 0.35s ease;
+}
+
+/* Circular ? Help Tooltip */
+.help-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e3efe8;
+  color: #146c43;
+  border: 1px solid #a8cfb9;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: help;
+  flex-shrink: 0;
+  user-select: none;
+  vertical-align: middle;
+}
+
+.help-tip:hover,
+.help-tip:focus {
+  background: #146c43;
+  color: #ffffff;
+  border-color: #0f5434;
+  outline: none;
+}
+
+.tip-pop {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  width: 270px;
+  max-width: 78vw;
+  background: #162920;
+  color: #f4faf6;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 0.79rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 10px 26px rgba(10, 24, 17, 0.28);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 400;
+}
+
+.tip-pop::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #162920;
+}
+
+.tip-pop strong {
+  color: #86efac;
+  display: block;
+  margin-bottom: 3px;
+}
+
+.tip-pop .tip-formula {
+  display: block;
+  margin-top: 5px;
+  padding: 4px 7px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Microsoft JhengHei", monospace;
+  font-size: 0.75rem;
+  color: #fde68a;
+}
+
+.help-tip:hover .tip-pop,
+.help-tip:focus .tip-pop {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .modal-backdrop {
