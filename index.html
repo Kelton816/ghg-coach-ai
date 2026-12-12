@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GHG Coach AI｜溫室氣體盤查初學者引導與查核小站</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>🌱 GHG Coach AI｜溫室氣體盤查初學者引導小站</h1>
+      <p>受控官方係數庫 × 階梯式防代做提示 × 主張—來源—裁決反幻覺查核</p>
+    </div>
+    <div class="topbar-actions">
+      <span id="aiModePill" class="mode-pill">模式：固定規則引導（已預留 AI 接口）</span>
+      <button type="button" class="btn-light" id="openFactorsBtn">📖 受控係數表</button>
+      <button type="button" class="btn-light" id="openApiBtn">🔌 AI 接口設定</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="banner">
+      <div class="banner-text">
+        <strong>教學與防幻覺原則：</strong>AI 僅依據教師核定之台灣官方係數表提供「階梯引導」，<strong>不直接代做答案</strong>；若資料或係數不足，嚴格標記「查無依據」而不編造數字。
+      </div>
+      <div class="action-row" style="margin-top:0;">
+        <button type="button" class="btn-secondary" id="demoErrorBtn">🎯 Demo：帶入常見錯誤範例</button>
+        <button type="button" class="btn-secondary" id="demoAllDoneBtn">✨ Demo：帶入全題完成總覽</button>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <!-- Left: Case selector -->
+      <aside class="card">
+        <h2 class="card-title">
+          <span>📋 盤查練習題組（4 題）</span>
+          <span id="progressText" class="badge badge-pending">0 / 4</span>
+        </h2>
+        <div id="caseList" class="case-list"></div>
+        <div style="margin-top:14px; font-size:0.8rem; color:var(--text-muted);">
+          💡 <strong>第 4 題為「缺資料陷阱題」</strong>：用來測試盤查者與 AI 是否會違反事實查核原則而亂編係數。
+        </div>
+      </aside>
+
+      <!-- Middle: Learner Workspace -->
+      <section class="card">
+        <h2 class="card-title">
+          <span id="workspaceTitle">✏️ 任務作答區</span>
+          <span id="currentCaseBadge" class="badge badge-pending">未送出</span>
+        </h2>
+
+        <div class="problem-box">
+          <h3 id="caseHeading">載入中...</h3>
+          <p id="casePrompt"></p>
+          <div id="caseMeta" class="meta-chips"></div>
+        </div>
+
+        <form id="answerForm">
+          <div class="form-group">
+            <label>步驟 1｜判斷排放範疇（Scope）</label>
+            <div class="radio-grid">
+              <label class="radio-card">
+                <input type="radio" name="scope" value="Scope 1" />
+                <span>範疇一（直接排放）</span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="scope" value="Scope 2" />
+                <span>範疇二（外購電力）</span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="scope" value="Scope 3" />
+                <span>範疇三（其他間接）</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="factorSelect">步驟 2｜從「受控官方係數表」選擇適用係數</label>
+            <select id="factorSelect"></select>
+            <div id="factorPreview" class="factor-preview">請先選擇一項官方係數，系統會顯示其來源與適用口徑。</div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="insufficientCheck" />
+            <span>我判斷本題缺少活動數據或無對應官方係數，標記為「待補件／禁止盲算」</span>
+          </label>
+
+          <div class="form-group" id="calcInputGroup">
+            <label for="emissionInput">步驟 3｜輸入計算結果（單位：<strong>公噸 CO₂e</strong>）</label>
+            <input type="number" step="any" id="emissionInput" placeholder="例如：0.27156（注意：係數多為 kg，記得 ÷ 1000 換算成公噸）" />
+          </div>
+
+          <div class="form-group">
+            <label for="rationaleInput">步驟 4｜簡述判斷理由或算式（選填，有助於查核診斷）</label>
+            <input type="text" id="rationaleInput" placeholder="例如：120 公升 × 2.263 ÷ 1000" />
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="btn-hint" id="hintBtn">💡 請求 AI 階梯提示（0/3）</button>
+            <button type="submit" class="btn-primary" id="submitBtn">✅ 送出並進行規則查核</button>
+            <button type="button" class="btn-secondary" id="resetBtn">🔄 重設本題</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right: AI Coach & Claim-Source-Verdict -->
+      <section class="card">
+        <h2 class="card-title">
+          <span>🤖 AI 助教與品質查核卡</span>
+          <button type="button" class="btn-secondary" id="speakBtn" style="padding:4px 10px; font-size:0.78rem;">🔊 語音朗讀</button>
+        </h2>
+
+        <div class="hint-box">
+          <div class="hint-header">
+            <strong style="font-size:0.88rem;">🪜 階梯式引導（防代做：不直接給最終答案）</strong>
+            <span id="hintLevelTag" class="badge badge-pending">尚未展開</span>
+          </div>
+          <div id="hintContainer" class="empty-state" style="padding:10px;">
+            卡關時點擊左側「💡 請求 AI 階梯提示」，將依序提供：方向提示 → 單位與來源提示 → 公式檢核提示。
+          </div>
+        </div>
+
+        <div>
+          <strong style="font-size:0.88rem; display:block; margin-bottom:8px;">🧾 主張—來源—裁決（Claim–Source–Verdict）診斷</strong>
+          <div id="verdictContainer" class="empty-state">
+            送出作答後，系統將依固定規準檢查「範疇、係數口徑、單位換算與反幻覺原則」，並標記 Adopt / Revise / Reject。
+          </div>
+        </div>
+
+        <div class="qa-box">
+          <strong style="font-size:0.86rem; display:block; margin-bottom:6px;">💬 問助教（固定簡單回覆模式 / 預留 LLM 接口）</strong>
+          <div class="quick-chips">
+            <button type="button" class="quick-chip" data-q="範疇一跟範疇三差在哪？">範疇一與三差別？</button>
+            <button type="button" class="quick-chip" data-q="為什麼算出來要除以1000？">為何要 ÷ 1000？</button>
+            <button type="button" class="quick-chip" data-q="係數來源是什麼？">係數哪裡來的？</button>
+            <button type="button" class="quick-chip" data-q="直接告訴我答案">直接告訴我答案</button>
+          </div>
+          <div id="qaLog" class="qa-log">
+            <div class="msg bot">你好！我是盤查引導助教。目前使用「固定規則回覆」並預留外部 AI API 接口；你可以點上方問題，或直接輸入疑問（我會提示方向，但不會直接代寫最終答案喔）。</div>
+          </div>
+          <div class="qa-input-row">
+            <input type="text" id="qaInput" placeholder="輸入你的疑問（例：為何電力不能選舊年份係數？）" />
+            <button type="button" class="btn-primary" id="qaSendBtn">送出</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- Bottom Dashboard -->
+    <section class="dashboard-section">
+      <div class="card">
+        <h2 class="card-title"><span>📊 模擬企業盤查排放總覽（已通過題目累計）</span></h2>
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-val" id="totalCo2Val">0.000</div>
+            <div class="stat-label">累計核定排放量（公噸 CO₂e）</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="treeEqVal">0</div>
+            <div class="stat-label">約當幾棵樹一年吸碳量*</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="accuracyVal">0 / 4</div>
+            <div class="stat-label">完整通過（Adopt）題數</div>
+          </div>
+        </div>
+        <div id="scopeBars"></div>
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">
+          * 教學換算參考：一般以單棵成樹年均吸碳約 12 kg CO₂（0.012 公噸）作直觀比喻；正式盤查報告仍須以公噸 CO₂e 揭露。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title"><span>🔍 初學者常見錯誤診斷紀錄</span></h2>
+        <div id="errorStatsContainer" class="empty-state">
+          送出作答後，這裡會統計你在本次練習中的錯誤類型（如：範疇混淆、係數口徑誤用、單位忘記 ÷1000、無依據硬算），供教學檢核使用。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    GHG Coach AI｜溫室氣體盤查初學者引導原型（僅用受控公開係數作教學輔助，已預留 LLM API 接口）
+  </footer>
+
+  <!-- Controlled Factors Modal -->
+  <div id="factorsModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📖 受控台灣官方溫室氣體排放係數表（教學核定版）</h2>
+        <button type="button" class="btn-secondary" data-close="factorsModal">關閉</button>
+      </div>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-top:0;">
+        為避免 AI 或初學者自行編造係數，本系統所有計算僅允許引用下表核定數據與明確口徑：
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>係數項目</th>
+            <th>數值與單位</th>
+            <th>適用範疇</th>
+            <th>官方來源與備註</th>
+          </tr>
+        </thead>
+        <tbody id="factorsTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Reserved AI API Interface Modal -->
+  <div id="apiModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🔌 預留外部生成式 AI 接口設定（API Interface）</h2>
+        <button type="button" class="btn-secondary" data-close="apiModal">關閉</button>
+      </div>
+      <p style="font-size:0.86rem; margin-top:0;">
+        本原型預設採用<strong>「固定規則簡單回覆（<code>mock_fixed</code>）」</strong>以確保公開連結免登入、零費用且穩定執行；系統架構已預留標準 <code>requestAIGuidance()</code> 接口，日後只需選擇供應商並填入 API Key 即可切換為真實生成式 AI 引導（受教師規則與不代做 System Prompt 約束）。
+      </p>
+
+      <div class="form-group">
+        <label for="aiProviderSelect">AI 引擎模式</label>
+        <select id="aiProviderSelect">
+          <option value="mock_fixed">預設：固定規則引導（免 API Key，簡單穩定回覆）</option>
+          <option value="gemini">預留接口 A：Google Gemini API（generateContent）</option>
+          <option value="openai_compatible">預留接口 B：OpenAI 相容端點 / 自架代理 URL</option>
+        </select>
+      </div>
+
+      <div id="externalApiFields" style="display:none;">
+        <div class="form-group">
+          <label for="apiEndpointInput">API Endpoint（可改為代理網址）</label>
+          <input type="text" id="apiEndpointInput" />
+        </div>
+        <div class="form-group">
+          <label for="apiModelInput">模型名稱（Model ID）</label>
+          <input type="text" id="apiModelInput" />
+        </div>
+        <div class="form-group">
+          <label for="apiKeyInput">API Key（僅暫存於瀏覽器記憶體，不會上傳或寫入程式）</label>
+          <input type="password" id="apiKeyInput" placeholder="貼上 API Key（若保持空白將自動退回固定回覆模式）" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>受控 System Prompt 預覽（送給外部模型時強制附加的教師約束）</label>
+        <textarea id="systemPromptPreview" rows="5" readonly></textarea>
+      </div>
+
+      <div class="action-row">
+        <button type="button" class="btn-primary" id="saveApiConfigBtn">套用設定</button>
+        <button type="button" class="btn-secondary" id="resetApiConfigBtn">恢復預設固定模式</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/factors_and_cases.js"></script>
+  <script src="services/ai_interface.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
